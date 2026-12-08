@@ -30,4 +30,4 @@ The sign convention is tension positive.
 
 Open `index.html` in any browser. It has no build step and no dependencies apart from Google Fonts.
 
-Built by Reeba with help from Claude (Anthropic).
+Built by Reeba.
