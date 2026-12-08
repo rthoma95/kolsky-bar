@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kolsky Bar Explainer</title>
+<meta name="claude:search" content="An interactive split Hopkinson pressure bar (Kolsky bar) simulation built on one-dimensional elastic wave theory. Sliders set striker velocity, striker length, bar material, specimen length and specimen yield strength, and the page animates the incident, reflected and transmitted pulses, live strain gauge traces, strain rate and the stress–strain curve. An equation panel evaluates the classic two-wave relations term by term. Warm beige infographic style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  technical explainer, calm and exact, made to be screen-recorded
+   IDEA   a lab bench diagram: the bar line, gauges and oscilloscope from a Kolsky setup
+   PICTURE the bar train full width with strain profiles riding on it, then scope, rate and stress–strain plots
+   COLOUR warm beige paper, dark ink, compression blue, tension red, gauge-2 teal
+   TYPE   IBM Plex Sans for text, Plex Mono for live numbers
+   LAYOUT title row, bar train full width, controls strip, three plots, four equation cards, assumptions; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f2ebdd,#181511);--panel:light-dark(#fbf7ef,#221e19);--ink:light-dark(#1d1a16,#efe7da);--mut:light-dark(#6b6256,#a89e8f);--rule:light-dark(#d8ccb6,#3b342b);--comp:light-dark(#1f4fd1,#7896ff);--ten:light-dark(#cc3326,#ff7d68);--g2:light-dark(#0d7a6b,#3cc4ae);--steel:light-dark(#a7a39b,#5c5954);--steel2:light-dark(#7c7870,#46433f);--spec:light-dark(#c8962c,#e0b24f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding:20px max(2.5vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:10px}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--comp);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.stage{position:relative;height:clamp(240px,24vw,300px);background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.stage canvas,.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tline{display:flex;gap:12px;align-items:center;margin:10px 0}
+.tline input{flex:1}
+.tline output{font:500 15px "IBM Plex Mono",monospace;white-space:nowrap;min-width:9.5em;text-align:right}
+.ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 18px;padding:12px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.ctl label{display:block;font-size:14px;color:var(--mut)}
+.ctl b{float:right;font:500 14px "IBM Plex Mono",monospace;color:var(--ink)}
+.seg{display:flex;gap:4px;margin-top:4px}
+.seg button{flex:1 1 auto;padding:0 6px;font-size:13px;min-height:36px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--comp);height:32px;margin:0}
+.hint{font-size:13px;color:var(--mut)}
+.plots{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
+.card h2,.card h3{font-size:16px;margin:0 0 2px;font-weight:600}
+.fig{position:relative;height:210px}
+.eqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.eq{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 6px;margin:8px 0 6px;font-size:15px}
+.op{font:500 18px "IBM Plex Mono",monospace;padding-top:4px}
+.tm{display:flex;flex-direction:column;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:3px 8px;background:var(--bg)}
+.tm b{font:500 15px "IBM Plex Mono",monospace;white-space:nowrap}
+.tm i{font-style:normal;font-size:13px;color:var(--mut);line-height:1.2;text-align:center}
+.res{border-color:var(--ink);border-width:2px}
+.sym{font-size:17px;font-weight:600;padding-top:4px}
+.note{font-size:13px;color:var(--mut);margin:4px 0 0}
+.warn{color:var(--ten);font-weight:600}
+.foot{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-top:18px;font-size:15px}
+.foot h2{font-size:17px;margin:0 0 6px}
+.foot ul{margin:0;padding-left:1.1em}
+.foot li{margin-bottom:4px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.cols{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:1100px){.ctl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.plots{grid-template-columns:minmax(0,1fr)}.foot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ctl{grid-template-columns:minmax(0,1fr)}.eqs{grid-template-columns:minmax(0,1fr)}.stage{height:240px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div>
+  <h1>Inside a Kolsky bar test</h1>
+  <p class="sub">A split Hopkinson pressure bar, simulated with one-dimensional elastic wave theory. Every number below is computed from the sliders.</p>
+ </div>
+ <div class="play">
+  <button class="pri" id="replay">Replay</button>
+  <button id="pp">Pause</button>
+  <select id="spd" aria-label="Playback speed"><option value="0.5">0.5× slow</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+ </div>
+</header>
+
+<div class="stage"><canvas id="bars"></canvas></div>
+<div class="tline"><input type="range" id="scrub" min="-40" max="600" step="0.1" value="0" aria-label="Time"><output id="tout">t = 0.0 µs</output></div>
+
+<div class="ctl">
+ <div><label for="v">Striker velocity <b id="vv"></b></label><input type="range" id="v" min="5" max="40" step="0.5" value="20"></div>
+ <div><label for="lst">Striker length <b id="lstv"></b></label><input type="range" id="lst" min="100" max="350" step="10" value="300"></div>
+ <div><label>Bar and striker material</label><div class="seg" id="mat"><button data-m="mar" aria-pressed="true">Maraging</button><button data-m="ti" aria-pressed="false">Ti-6Al-4V</button><button data-m="al" aria-pressed="false">Al 7075</button></div></div>
+ <div><label for="ls">Specimen length <b id="lsv"></b></label><input type="range" id="ls" min="2" max="12" step="0.5" value="5"><div class="hint" id="ld"></div></div>
+ <div><label for="ys">Specimen yield strength <b id="ysv"></b></label><input type="range" id="ys" min="200" max="1500" step="25" value="600"><div class="hint">Model specimen, see assumptions</div></div>
+</div>
+
+<div class="plots">
+ <div class="card"><h2>Strain gauge signals</h2><div class="key"><span style="--c:var(--ink)">Gauge 1, incident bar</span><span style="--c:var(--g2)">Gauge 2, transmission bar</span></div><div class="fig"><canvas id="scope"></canvas></div></div>
+ <div class="card"><h2>Specimen strain rate</h2><div class="key"><span style="--c:var(--comp)">−ε̇ from the reflected pulse; the dip below zero is elastic spring-back as the pulse ends</span></div><div class="fig"><canvas id="rate"></canvas></div></div>
+ <div class="card"><h2>Specimen stress–strain</h2><div class="key"><span style="--c:var(--comp)">−σ vs −ε, engineering</span></div><div class="fig"><canvas id="ss"></canvas></div></div>
+</div>
+
+<div class="eqs">
+ <div class="card"><h3>Incident pulse</h3>
+  <div class="eq"><span class="sym">σ<sub>I</sub> =</span><span class="op">½ ×</span><span class="tm"><b id="e_rho"></b><i>ρ, bar density</i></span><span class="op">×</span><span class="tm"><b id="e_c0"></b><i>c₀ = √(E/ρ)</i></span><span class="op">×</span><span class="tm"><b id="e_v"></b><i>V, striker</i></span><span class="op">=</span><span class="tm res"><b id="e_si"></b><i>compressive</i></span></div>
+  <p class="note">Duration T = 2L<sub>st</sub>/c₀ = <b id="e_T"></b>. Incident strain ε<sub>I</sub> = −V/2c₀ = <b id="e_ei"></b>. <span id="e_y"></span></p>
+ </div>
+ <div class="card"><h3>Strain rate</h3>
+  <div class="eq"><span class="sym">ε̇ =</span><span class="op">−2 ×</span><span class="tm"><b id="r_c0"></b><i>c₀</i></span><span class="op">×</span><span class="tm"><b id="r_er"></b><i>ε<sub>R</sub>(t), reflected</i></span><span class="op">÷</span><span class="tm"><b id="r_ls"></b><i>L<sub>s</sub></i></span><span class="op">=</span><span class="tm res"><b id="r_res"></b><i>specimen ε̇</i></span></div>
+  <p class="note">The reflected pulse measures how fast the two bar ends close on the specimen.</p>
+ </div>
+ <div class="card"><h3>Strain</h3>
+  <div class="eq"><span class="sym">ε =</span><span class="op">−</span><span class="tm"><b id="s_k"></b><i>2c₀ / L<sub>s</sub></i></span><span class="op">×</span><span class="tm"><b id="s_int"></b><i>∫₀ᵗ ε<sub>R</sub> dt</i></span><span class="op">=</span><span class="tm res"><b id="s_res"></b><i>engineering ε</i></span></div>
+  <p class="note">Strain is the time integral of the strain rate.</p>
+ </div>
+ <div class="card"><h3>Stress</h3>
+  <div class="eq"><span class="sym">σ =</span><span class="tm"><b id="q_e"></b><i>E, bar modulus</i></span><span class="op">×</span><span class="tm"><b id="q_ar"></b><i>A<sub>b</sub>/A<sub>s</sub></i></span><span class="op">×</span><span class="tm"><b id="q_et"></b><i>ε<sub>T</sub>(t), transmitted</i></span><span class="op">=</span><span class="tm res"><b id="q_res"></b><i>engineering σ</i></span></div>
+  <p class="note">The transmission bar acts as an elastic load cell.</p>
+ </div>
+</div>
+<p class="note" id="eqnote">Signals are time-shifted to the specimen faces. Sign convention: tension positive, so compression is negative.</p>
+
+<div class="foot">
+ <div>
+  <h2>Assumptions in this model</h2>
+  <ul>
+   <li>Bars stay linear elastic and carry one-dimensional stress waves at c₀ = √(E/ρ), with no geometric dispersion (no Pochhammer–Chree oscillations). Real pulses ring and need dispersion correction or pulse shaping.</li>
+   <li>Striker and bars share material and diameter, so a flat impact gives a rectangular pulse of strain −V/2c₀ and duration 2L<sub>st</sub>/c₀.</li>
+   <li>The specimen is in stress equilibrium from first contact (ε<sub>I</sub> + ε<sub>R</sub> = ε<sub>T</sub>), which gives the two-wave relations above. In a real test this needs several wave transits and must be checked. Friction and radial inertia are ignored.</li>
+   <li>The specimen is a rate-independent, bilinear model material (E = 200 GPa, plastic modulus 2 GPa, Ø 10 mm). It shows how the analysis works and is not measured data for any alloy. Real metals are rate sensitive.</li>
+   <li>Bars are Ø 19.05 mm; incident bar 1.5 m with gauge at mid-length, transmission bar 1.2 m with gauge 0.5 m from the specimen. The specimen is drawn enlarged; the striker approach is not to time scale.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Sources</h2>
+  <ul>
+   <li>H. Kolsky (1949), An investigation of the mechanical properties of materials at very high rates of loading, Proc. Phys. Soc. B 62, 676.</li>
+   <li>W. Chen and B. Song (2011), Split Hopkinson (Kolsky) Bar: Design, Testing and Applications, Springer.</li>
+   <li>G.T. Gray III (2000), Classic split-Hopkinson pressure bar testing, ASM Handbook Vol. 8.</li>
+   <li>Bar properties are typical handbook values: aged maraging 350 (E 190 GPa, ρ 8200 kg/m³, yield ≈ 2300 MPa, MakeItFrom); Ti-6Al-4V (113.8 GPa, 4430 kg/m³, ≈ 880 MPa) and Al 7075-T6 (71.7 GPa, 2810 kg/m³, ≈ 503 MPa), ASM data sheets.</li>
+  </ul>
+ </div>
+</div>
+</div>
+<div class="cols" aria-hidden="true"><span id="k_ink" style="color:var(--ink)"></span><span id="k_mut" style="color:var(--mut)"></span><span id="k_rule" style="color:var(--rule)"></span><span id="k_comp" style="color:var(--comp)"></span><span id="k_ten" style="color:var(--ten)"></span><span id="k_g2" style="color:var(--g2)"></span><span id="k_steel" style="color:var(--steel)"></span><span id="k_steel2" style="color:var(--steel2)"></span><span id="k_spec" style="color:var(--spec)"></span><span id="k_panel" style="color:var(--panel)"></span></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAT={mar:{name:'Maraging 350',E:190e9,rho:8200,Y:2300e6},ti:{name:'Ti-6Al-4V',E:113.8e9,rho:4430,Y:880e6},al:{name:'Al 7075-T6',E:71.7e9,rho:2810,Y:503e6}};
+const G={Db:19.05e-3,Ds:10e-3,L1:1.5,L2:1.2,xg1:0.75,xg2:0.5,Es:200e9,Hs:2e9};
+const TPRE=40e-6,BASE=50e-6;
+let P={V:20,Lst:0.3,m:'mar',Ls:5e-3,Ys:600e6};
+let S=null,col={};
+const st={t:-TPRE,playing:true,speed:1};
+
+function readCols(){for(const k of ['ink','mut','rule','comp','ten','g2','steel','steel2','spec','panel'])col[k]=getComputedStyle($('k_'+k)).color}
+
+function simulate(){
+ const M=MAT[P.m],c0=Math.sqrt(M.E/M.rho),eI0=P.V/(2*c0),T=2*P.Lst/c0,AR=(G.Db/G.Ds)**2;
+ const dt=5e-9,every=10,step=dt*every,tauEnd=T+40e-6,n=Math.ceil(tauEnd/dt);
+ const eR=[],eT=[],es=[],sg=[],rt=[];
+ let e=0,ep=0;
+ for(let i=0;i<=n;i++){
+  const tau=i*dt,eI=tau<T?eI0:0;
+  let sig=G.Es*(e-ep);const fy=P.Ys+G.Hs*ep;
+  if(sig>fy){const d=(sig-fy)/(G.Es+G.Hs);ep+=d;sig=G.Es*(e-ep)}
+  const et=sig/(M.E*AR),er=et-eI,r=2*c0*(eI-et)/P.Ls;
+  if(i%every===0){eR.push(er);eT.push(et);es.push(e);sg.push(sig);rt.push(r)}
+  e+=r*dt;
+ }
+ const tEnd=(2*G.L1-G.xg1)/c0+T+20e-6;
+ S={M,c0,eI0,T,AR,step,tauEnd,eR,eT,es,sg,rt,tEnd,tA:G.L1/c0};
+ const sc=[],n2=600;
+ for(let i=0;i<=n2;i++){const t=i/n2*tEnd;sc.push([t,-bar1(G.xg1,t),-bar2(G.xg2,t)])}
+ S.scope=sc;
+ let mx=0;for(const p of sc)mx=Math.max(mx,Math.abs(p[1]),Math.abs(p[2]));S.emax=mx||eI0;
+ S.rmax=Math.max(...rt)||1;S.smax=Math.max(...sg)||1;S.xmax=Math.max(...es)||1e-3;
+ $('scrub').max=(tEnd*1e6).toFixed(1);
+ if(st.t>tEnd)st.t=tEnd;
+}
+function at(a,tau){if(tau<0)return 0;const f=tau/S.step,i=Math.floor(f);if(i>=a.length-1)return a===S.es?a[a.length-1]:0;return a[i]+(a[i+1]-a[i])*(f-i)}
+function atHold(a,tau){if(tau<=0)return 0;const f=tau/S.step,i=Math.floor(f);if(i>=a.length-1)return a[a.length-1];return a[i]+(a[i+1]-a[i])*(f-i)}
+const fI=s=>s>=0&&s<S.T?S.eI0:0;
+function bar1(x,t){return fI(t-x/S.c0)+at(S.eR,t-S.tA-(G.L1-x)/S.c0)}
+function bar2(x,t){return at(S.eT,t-S.tA-x/S.c0)-at(S.eT,t-S.tA-(2*G.L2-x)/S.c0)}
+function striker(xp,t){if(t<=0||t>=S.T)return 0;const h=P.Lst/S.c0;if(t<h)return xp<S.c0*t?S.eI0:0;return xp<P.Lst-S.c0*(t-h)?S.eI0:0}
+
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);return{c,W:r.width,H:r.height}}
+const FONT='13px "IBM Plex Sans",system-ui,sans-serif';
+function mixC(a,b,f){const p=s=>s.match(/[\d.]+/g).map(Number),A=p(a),B=p(b);return`rgb(${A.slice(0,3).map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')})`}
+
+function drawBars(){
+ const {c,W,H}=fit($('bars')),t=st.t,narrow=W<560;
+ const specPx=narrow?26:36,mL=14,mR=14,tot=P.Lst+G.L1+G.L2,k=(W-mL-mR-specPx-6)/tot;
+ const th=narrow?16:22,by=Math.round(H*0.62),pb=H*0.32,base=by-14-pb*0.5;
+ const off=t<0?(-t/TPRE)*90:0;
+ const x0=mL+P.Lst*k,x1=x0+G.L1*k,sx=x1+3,x2=sx+specPx+3,x3=x2+G.L2*k;
+ const em=S.emax*1.15;
+ // strain profile baseline
+ c.strokeStyle=col.rule;c.setLineDash([4,4]);c.lineWidth=1;c.beginPath();c.moveTo(mL,base);c.lineTo(x3,base);c.stroke();c.setLineDash([]);
+ const segs=[[mL-off,x0-off,px=>striker((x0-off-px)/k,t)],[x0,x1,px=>bar1((px-x0)/k,t)],[x2,x3,px=>bar2((px-x2)/k,t)]];
+ for(const [a,b,f] of segs){
+  const vals=[];for(let px=Math.max(a,0);px<=b;px+=1)vals.push([px,f(px)]);
+  for(const [px,e] of vals){
+   const fr=Math.min(1,Math.abs(e)/em);
+   c.fillStyle=fr<0.02?col.steel:mixC(col.steel,e>0?col.comp:col.ten,0.25+0.75*fr);
+   c.fillRect(px,by-th/2,1.2,th);
+   if(fr>0.005){c.fillStyle=e>0?col.comp:col.ten;const y=base-(e/em)*pb*0.5;c.globalAlpha=0.28;c.fillRect(px,Math.min(y,base),1.2,Math.abs(y-base));c.globalAlpha=1}
+  }
+  c.strokeStyle=col.ink;c.lineWidth=1.6;c.beginPath();vals.forEach(([px,e],i)=>{const y=base-(e/em)*pb*0.5;i?c.lineTo(px,y):c.moveTo(px,y)});c.stroke();
+  c.strokeStyle=col.steel2;c.lineWidth=1;c.strokeRect(Math.max(a,0)+0.5,by-th/2+0.5,b-Math.max(a,0)-1,th-1);
+ }
+ // specimen
+ const eS=atHold(S.es,t-S.tA),sw=specPx*(1-eS),sh=th*G.Ds/G.Db/Math.sqrt(Math.max(0.2,1-eS));
+ const sg=atHold(S.sg,t-S.tA);
+ c.fillStyle=mixC(col.spec,col.comp,Math.min(1,Math.abs(sg)/(S.smax*1.05))*0.7);
+ c.fillRect(sx+(specPx-sw)/2,by-sh/2,sw,sh);
+ c.strokeStyle=col.ink;c.lineWidth=1;c.strokeRect(sx+(specPx-sw)/2+0.5,by-sh/2+0.5,sw-1,sh-1);
+ // gauges
+ c.font=FONT;c.textBaseline='top';
+ for(const [gx,l] of [[x0+G.xg1*k,'Gauge 1'],[x2+G.xg2*k,'Gauge 2']]){c.fillStyle=col.ink;c.fillRect(gx-4,by-th/2-5,8,5);c.fillRect(gx-4,by+th/2,8,5);c.fillStyle=col.mut;c.textAlign='center';c.fillText(l,gx,by+th/2+8)}
+ // labels
+ c.fillStyle=col.ink;c.textAlign='left';c.font='600 '+FONT;
+ const ly=by+th/2+30;
+ if(!narrow)c.fillText('Striker',mL,ly);c.fillText(narrow?'Incident bar':'Incident bar, '+G.L1+' m',x0+6,ly);
+ c.textAlign='center';c.fillText('Specimen',sx+specPx/2,by-th/2-22);c.textAlign='left';c.fillText(narrow?'Transmission bar':'Transmission bar, '+G.L2+' m',x2+6,ly);
+ c.font=FONT;c.fillStyle=col.mut;
+ if(!narrow)c.fillText(MAT[P.m].name+', Ø 19.05 mm. Specimen enlarged.',x2+6,ly+18);
+ if(t<0){c.fillStyle=col.ink;c.textAlign='right';c.fillText('V = '+P.V+' m/s →',x0-off-8,by-th/2-20)}
+ // wave labels
+ c.font='600 '+FONT;c.textAlign='center';c.textBaseline='bottom';
+ const lab=(x,txt,clr,lo,hi)=>{if(x>lo+30&&x<hi-30){c.fillStyle=clr;c.fillText(txt,x,base-pb*0.5-4)}};
+ lab(x0+S.c0*(t-S.T/2)*k,'incident',col.comp,x0,x1);
+ lab(x1-S.c0*(t-S.tA-S.T/2)*k,'reflected',col.ten,x0,x1);
+ lab(x2+S.c0*(t-S.tA-S.T/2)*k,'transmitted',col.comp,x2,x3);
+ // caption
+ let ph;
+ if(t<0)ph='Gas gun fires the striker';else if(t<Math.min(S.T,S.tA))ph=narrow?'Impact: pulse enters the bar':'Impact: a compressive pulse enters the incident bar';else if(t<S.tA)ph=narrow?'Pulse travels to the specimen':'Incident pulse travels toward the specimen';else if(t<S.tA+S.T)ph=narrow?'Specimen deforms':'Specimen deforms: part of the pulse reflects, part transmits';else ph=narrow?'Pulses reach the gauges':'Reflected and transmitted pulses reach the gauges';
+ c.textAlign='left';c.textBaseline='top';c.fillStyle=col.ink;c.font='600 '+(narrow?13:15)+'px "IBM Plex Sans",system-ui,sans-serif';c.fillText(ph,mL,12);
+ c.font=FONT;c.fillStyle=col.mut;c.fillText(narrow?'Blue compression, red tension':'Strain profile along the bars: blue compression, red tension',mL,32);
+}
+
+function nice(r,n){const s=r/n,p=10**Math.floor(Math.log10(s)),m=s/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function plot(cv,o){
+ const {c,W,H}=fit(cv),m={l:62,r:12,t:10,b:38},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*pw,Y=v=>m.t+ph-(v-o.y0)/(o.y1-o.y0)*ph;
+ c.font=FONT;c.lineWidth=1;
+ const ys=nice(o.y1-o.y0,W<360?3:4),xs=nice(o.x1-o.x0,W<360?3:5);
+ c.textAlign='right';c.textBaseline='middle';
+ for(let v=Math.ceil(o.y0/ys)*ys;v<=o.y1+1e-9;v+=ys){c.strokeStyle=Math.abs(v)<ys*1e-6?col.mut:col.rule;c.beginPath();c.moveTo(m.l,Y(v)+0.5);c.lineTo(m.l+pw,Y(v)+0.5);c.stroke();c.fillStyle=col.mut;c.fillText(o.fy(v),m.l-6,Y(v))}
+ c.textAlign='center';c.textBaseline='top';
+ for(let v=Math.ceil(o.x0/xs)*xs;v<=o.x1+1e-9;v+=xs){c.fillStyle=col.mut;c.fillText(o.fx(v),X(v),m.t+ph+5)}
+ c.fillText(o.xl,m.l+pw/2,m.t+ph+21);
+ c.save();c.translate(10,m.t+ph/2);c.rotate(-Math.PI/2);c.textBaseline='middle';c.fillText(o.yl,0,0);c.restore();
+ for(const s of o.ser){
+  if(s.ghost){c.strokeStyle=s.c;c.globalAlpha=0.22;c.lineWidth=1.5;c.beginPath();s.pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();c.globalAlpha=1}
+  const live=s.pts.filter(p=>s.until==null||p[s.ui||0]<=s.until);
+  if(live.length>1){c.strokeStyle=s.c;c.lineWidth=2.2;c.beginPath();live.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.stroke();const q=live[live.length-1];c.fillStyle=s.c;c.beginPath();c.arc(X(q[0]),Y(q[1]),3.5,0,7);c.fill()}
+ }
+ if(o.notes){c.font='600 '+FONT;c.textBaseline='bottom';c.textAlign='center';for(const n of o.notes)if(n.show){c.fillStyle=n.c;c.fillText(n.txt,Math.min(Math.max(X(n.x),m.l+40),m.l+pw-40),Y(n.y)+(n.dy||0))}}
+}
+function drawPlots(){
+ const t=st.t,us=1e6,tau=t-S.tA;
+ const e6=S.emax*1e6*1.25,sc=S.scope;
+ const tI=G.xg1/S.c0+S.T/2,tR=S.tA+(G.L1-G.xg1)/S.c0+S.T/2,tT=S.tA+G.xg2/S.c0+S.T/2;
+ plot($('scope'),{x0:0,x1:S.tEnd*us,y0:-e6,y1:e6,fx:v=>v.toFixed(0),fy:v=>v.toFixed(0),xl:'time after impact (µs)',yl:'strain (µε)',
+  ser:[{pts:sc.map(p=>[p[0]*us,p[1]*us]),c:col.ink,until:t*us},{pts:sc.map(p=>[p[0]*us,p[2]*us]),c:col.g2,until:t*us}],
+  notes:[{show:t>tI,x:tI*us,y:-S.eI0*us,txt:'incident',c:col.ink,dy:22},{show:t>tR,x:tR*us,y:-S.eR[Math.floor(S.T/S.step/2)]*us,txt:'reflected',c:col.ink,dy:-6},{show:t>tT,x:tT*us,y:-S.eT[Math.floor(S.T/S.step/2)]*us,txt:'transmitted',c:col.g2,dy:22}]});
+ const rp=S.rt.map((r,i)=>[i*S.step*us,r]);
+ plot($('rate'),{x0:0,x1:S.tauEnd*us,y0:Math.min(0,...S.rt)*1.1,y1:S.rmax*1.15,fx:v=>v.toFixed(0),fy:v=>Math.abs(v)>=1000?(v/1000)+'k':v.toFixed(0),xl:'time at specimen (µs)',yl:'−ε̇ (1/s)',ser:[{pts:rp,c:col.comp,ghost:true,until:tau*us}]});
+ const sp=S.es.map((e,i)=>[e*100,S.sg[i]/1e6,i*S.step*us]);
+ plot($('ss'),{x0:0,x1:S.xmax*100*1.08,y0:0,y1:S.smax/1e6*1.15,fx:v=>+v.toFixed(2)+'',fy:v=>v.toFixed(0),xl:'−ε, strain (%)',yl:'−σ (MPa)',ser:[{pts:sp,c:col.comp,ghost:true,until:tau*us,ui:2}]});
+}
+
+const sup=s=>String(s).replace(/[-0-9]/g,ch=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(ch)]);
+function sci(x,d=2){if(x===0)return'0';const e=Math.floor(Math.log10(Math.abs(x)));return(x/10**e).toFixed(d)+' × 10'+sup(e)}
+const fmt=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(x,d)=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+function eqs(){
+ const M=S.M,tau=st.t-S.tA,on=tau>=0;
+ $('e_rho').textContent=fmt(M.rho)+' kg/m³';$('e_c0').textContent=fmt(S.c0)+' m/s';$('e_v').textContent=P.V+' m/s';
+ const si=0.5*M.rho*S.c0*P.V;$('e_si').textContent=fmt(si/1e6)+' MPa';
+ $('e_T').textContent=fmt(S.T*1e6,1)+' µs';$('e_ei').textContent=sgn(-S.eI0*1e6)+' µε';
+ const yr=si/M.Y;$('e_y').textContent='That is '+fmt(yr*100)+'% of the bar yield strength'+(yr>0.8?', too close for a valid test.':'.');$('e_y').className=yr>0.8?'warn':'';
+ const er=on?-at(S.eR,tau):0,et=on?-at(S.eT,tau):0,es=on?-atHold(S.es,tau):0;
+ $('r_c0').textContent=fmt(S.c0)+' m/s';$('r_ls').textContent=fmt(P.Ls*1e3,1)+' mm';
+ $('r_er').textContent=on?sgn(er*1e6)+' µε':'—';
+ $('r_res').textContent=on?sgn(-2*S.c0*er/P.Ls)+' s⁻¹':'—';
+ $('s_k').textContent=sci(2*S.c0/P.Ls)+' s⁻¹';
+ const integ=-es*P.Ls/(2*S.c0);
+ $('s_int').textContent=on?(integ===0?'0 s':sci(integ)+' s'):'—';
+ $('s_res').textContent=on?sgn(es*100,2)+' %':'—';
+ $('q_e').textContent=fmt(M.E/1e9,1)+' GPa';$('q_ar').textContent=fmt(S.AR,3);
+ $('q_et').textContent=on?sgn(et*1e6)+' µε':'—';
+ $('q_res').textContent=on?sgn(M.E*S.AR*et/1e6)+' MPa':'—';
+ $('eqnote').textContent=on?'Values at '+fmt(tau*1e6,1)+' µs after the pulse reaches the specimen, with gauge signals time-shifted to the specimen faces. Sign convention: tension positive, so compression is negative.':'Waiting for the incident pulse to reach the specimen at t = '+fmt(S.tA*1e6,1)+' µs. Gauge signals are time-shifted to the specimen faces. Sign convention: tension positive, so compression is negative.';
+}
+function labels(){
+ $('vv').textContent=P.V+' m/s';$('lstv').textContent=Math.round(P.Lst*1e3)+' mm';$('lsv').textContent=(P.Ls*1e3).toFixed(1)+' mm';$('ysv').textContent=Math.round(P.Ys/1e6)+' MPa';
+ $('ld').textContent='L/D = '+(P.Ls/G.Ds).toFixed(2)+' for a Ø 10 mm specimen';
+}
+function render(){drawBars();drawPlots();eqs();$('scrub').value=(st.t*1e6).toFixed(1);$('tout').textContent='t = '+(st.t*1e6).toFixed(1)+' µs';$('pp').textContent=st.playing?'Pause':'Play'}
+
+let last=0;
+function frame(ts){const dt=last?Math.min(0.05,(ts-last)/1000):0;last=ts;
+ if(st.playing){st.t+=dt*st.speed*BASE;if(st.t>=S.tEnd){st.t=S.tEnd;st.playing=false}render()}
+ requestAnimationFrame(frame)}
+
+function update(){labels();simulate();render()}
+$('v').oninput=e=>{P.V=+e.target.value;update()};
+$('lst').oninput=e=>{P.Lst=e.target.value/1000;update()};
+$('ls').oninput=e=>{P.Ls=e.target.value/1000;update()};
+$('ys').oninput=e=>{P.Ys=e.target.value*1e6;update()};
+for(const b of document.querySelectorAll('#mat button'))b.onclick=()=>{P.m=b.dataset.m;for(const x of document.querySelectorAll('#mat button'))x.setAttribute('aria-pressed',x===b);update()};
+$('replay').onclick=()=>{st.t=-TPRE;st.playing=true;render()};
+$('pp').onclick=()=>{if(!st.playing&&st.t>=S.tEnd)st.t=-TPRE;st.playing=!st.playing;render()};
+$('spd').onchange=e=>{st.speed=+e.target.value};
+$('scrub').oninput=e=>{st.t=e.target.value/1e6;st.playing=false;render()};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();$('pp').click()}});
+const themeObs=new MutationObserver(()=>{readCols();render()});themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCols();render()});
+const ro=new ResizeObserver(()=>render());
+readCols();labels();simulate();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){st.t=S.tEnd;st.playing=false}
+for(const id of ['bars','scope','rate','ss'])ro.observe($(id));
+render();requestAnimationFrame(frame);
+document.fonts&&document.fonts.ready.then(()=>render());
+}
+</script>
+</body>
+</html>
